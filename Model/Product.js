@@ -8,6 +8,7 @@ const productSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // nnn
     price: {
       type: Number,
       required: [true, "Price is required"],
