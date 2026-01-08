@@ -114,12 +114,45 @@ exports.loginUser = async (req, res) => {
 ========================= */
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find();
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const search = req.query.search || '';
+    const sort = req.query.sort || 'createdAt';
+    const order = req.query.order || 'desc';
+    
+    // Build search query
+    let searchQuery = {};
+    if (search) {
+      searchQuery = {
+        $or: [
+          { firstName: { $regex: search, $options: 'i' } },
+          { lastName: { $regex: search, $options: 'i' } },
+          { email: { $regex: search, $options: 'i' } }
+        ]
+      };
+    }
+
+    // Build sort query
+    const sortQuery = {};
+    sortQuery[sort] = order === 'desc' ? -1 : 1;
+
+    // Get users with pagination and sorting
+    const users = await User.find(searchQuery)
+      .select('-password') // Exclude password from results
+      .sort(sortQuery)
+      .skip((page - 1) * limit)
+      .limit(limit);
+
+    // Get total count for pagination
+    const total = await User.countDocuments(searchQuery);
 
     res.status(200).json({
       success: true,
-      count: users.length,
       users,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
     });
   } catch (error) {
     res.status(500).json({
@@ -197,7 +230,7 @@ exports.updateUser = async (req, res) => {
 exports.deleteUser = async (req, res) => {
   try {
     const deletedUser = await User.findByIdAndDelete(req.params.id);
-
+    
     if (!deletedUser) {
       return res.status(404).json({
         success: false,
@@ -208,7 +241,6 @@ exports.deleteUser = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "User deleted successfully",
-      user: deletedUser,
     });
   } catch (error) {
     res.status(500).json({
