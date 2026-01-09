@@ -246,6 +246,37 @@ app.patch("/api/contact/:id/read", async (req, res) => {
   }
 });
 
+app.patch("/api/contact/:id/unread", async (req, res) => {
+  const Contact = require("./Model/Contact");
+  
+  try {
+    const contact = await Contact.findByIdAndUpdate(
+      req.params.id,
+      { status: 'unread' },
+      { new: true }
+    );
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: "Message not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Message marked as unread",
+      data: contact,
+    });
+  } catch (error) {
+    console.error("markAsUnread Error:", error.message);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
 // Add a test route
 app.get("/test", (req, res) => {
   res.json({ message: "Server is working!" });
