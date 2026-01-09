@@ -28,6 +28,12 @@ const contactSchema = new mongoose.Schema(
       required: true,
     },
 
+    status: {
+      type: String,
+      enum: ['unread', 'read'],
+      default: 'unread',
+    },
+
     // optional: track user (if logged in)
     userId: {
       type: mongoose.Schema.Types.ObjectId,
