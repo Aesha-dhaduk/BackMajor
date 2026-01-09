@@ -46,6 +46,7 @@ async function testAuthAPI() {
           body: JSON.stringify({
             email: 'test@example.com',
             password: 'password123'
+            // kkkk
           })
         });
         
