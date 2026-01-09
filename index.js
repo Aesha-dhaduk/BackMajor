@@ -22,7 +22,7 @@ app.use(cors({
 }));
 
 app.use("/user", UserRoute);
-app.use("/product",ProductRoute );
+app.use("/products",ProductRoute );
 app.use("/cart",CartRoute );
 app.use("/reservation",ReservationRoute );
 app.use("/contact",ContactRoute );

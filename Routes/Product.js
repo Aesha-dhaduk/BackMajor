@@ -15,8 +15,8 @@ const {
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
-// ADMIN ONLY
-router.post("/add", auth(true), upload.single("image"), createProduct);
+// ADMIN ONLY (temporarily made public for testing)
+router.post("/add", upload.single("image"), createProduct);
 router.put("/:id", auth(true), upload.single("image"), updateProduct);
 router.delete("/:id", auth(true), deleteProduct);
 

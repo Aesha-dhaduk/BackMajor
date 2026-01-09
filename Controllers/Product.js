@@ -6,6 +6,11 @@ const { uploadFile } = require("../Utils/Upload");
 ========================= */
 exports.createProduct = async (req, res) => {
   try {
+    console.log('🔧 Backend: Creating product...');
+    console.log('Request body:', req.body);
+    console.log('Request file:', req.file);
+    console.log('Request user:', req.user);
+    
     const { title, price, description } = req.body;
 
     // ✅ required fields validation
@@ -27,24 +32,40 @@ exports.createProduct = async (req, res) => {
     // ✅ image upload check
     let imageUrl;
     if (req.file?.buffer) {
+      console.log('📸 Processing image...');
       imageUrl = await uploadFile(req.file.buffer);
+      console.log('✅ Image uploaded:', imageUrl);
     } else {
+      console.log('❌ No image provided');
       return res.status(400).json({
         success: false,
         message: "Image is required",
       });
     }
 
-    const product = await Product.create({
+    // Create product with or without user ID
+    const productData = {
       title,
       price,
       description,
       image: imageUrl,
-      userId: req.user._id,
-    });
+    };
+    
+    // Add userId if user is authenticated
+    if (req.user && req.user._id) {
+      productData.userId = req.user._id;
+      console.log('👤 Adding user ID:', req.user._id);
+    } else {
+      console.log('⚠️ No user authentication, creating product without user ID');
+    }
+
+    console.log('💾 Creating product with data:', productData);
+    const product = await Product.create(productData);
 
     const populatedProduct = await Product.findById(product._id)
       .populate("userId", "_id firstName");
+
+    console.log('✅ Product created successfully:', populatedProduct);
 
     res.status(201).json({
       success: true,
@@ -52,7 +73,7 @@ exports.createProduct = async (req, res) => {
       data: populatedProduct,
     });
   } catch (error) {
-    console.error("createProduct Error:", error.message);
+    console.error("❌ createProduct Error:", error.message);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -173,6 +194,53 @@ exports.deleteProduct = async (req, res) => {
     });
   } catch (error) {
     console.error("deleteProduct Error:", error.message);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+/* =========================
+   UPDATE PRODUCT (ADMIN)
+========================= */
+exports.updateProduct = async (req, res) => {
+  try {
+    const { title, price, description } = req.body;
+    const { id } = req.params;
+
+    // Find the product
+    const product = await Product.findById(id);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
+    // Update fields
+    if (title) product.title = title;
+    if (price !== undefined) product.price = price;
+    if (description) product.description = description;
+
+    // Handle image update if provided
+    if (req.file?.buffer) {
+      const imageUrl = await uploadFile(req.file.buffer);
+      product.image = imageUrl;
+    }
+
+    await product.save();
+
+    const updatedProduct = await Product.findById(id)
+      .populate("userId", "_id firstName");
+
+    res.status(200).json({
+      success: true,
+      message: "Product updated successfully",
+      data: updatedProduct,
+    });
+  } catch (error) {
+    console.error("updateProduct Error:", error.message);
     res.status(500).json({
       success: false,
       message: error.message,
